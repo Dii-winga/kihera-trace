@@ -301,6 +301,13 @@
     if (isNaN(d)) return String(s);
     return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
   };
+  // A label prints a month, so an expiry reads as one: "Aug 2027".
+  const fmtMonth = s => {
+    if (!s) return '';
+    const d = new Date(String(s).slice(0,10) + 'T00:00:00');
+    if (isNaN(d)) return String(s);
+    return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const kg = v => `${Number(v).toFixed(1)} kg`;
@@ -547,8 +554,17 @@
     }
     // 0661: the farm's own mark on its medicine list. No mark, no word.
     const kind = m.antibiotic === true ? '<span class="kind">Antibiotic</span>' : '';
+    // 0848: the batch the medicine came from, as printed on the bottle. A
+    // server from before 0848 sends no `batch` key at all, and then nothing
+    // is said; a null from a newer one is a treatment with no batch on record.
+    let batch = '';
+    if ('batch' in m) {
+      batch = m.batch
+        ? `<div class="when">Batch ${esc(m.batch)}${m.batch_expires_on ? ` · expires ${esc(fmtMonth(m.batch_expires_on))}` : ''}</div>`
+        : '<div class="when">Batch not recorded</div>';
+    }
     return `<div class="med"><div class="nm">${esc(m.name || 'Treatment')}${kind}</div>
-      <div class="when">${when.join(' · ')}</div></div>`;
+      <div class="when">${when.join(' · ')}</div>${batch}</div>`;
   }
 
   function medSection(a, idx) {
